@@ -1,0 +1,402 @@
+---
+title: 'TD d''écotoxicologie : Des effets individuels à la dynamique des populations'
+author: ''
+date: ''
+output:
+  html_document:
+    toc: true
+    toc_float: true
+  pdf_document:
+    toc: true
+---
+
+# Objectifs du TD
+
+À la fin de ce TD, vous serez capables de :
+
+- importer et manipuler des données sous R ;
+- ajuster un modèle dose-réponse ;
+- comparer différents modèles dose-réponse (ex. modèlede Hill) ;
+- calculer des EC10, EC20 et EC50 ;
+
+
+---
+
+# Analyse dose-réponse avec le package `drc`
+
+## Contexte
+
+Une population d'algues est exposée à différentes concentrations d'une substance connue pour perturbée fortement le photosystème II.
+
+Le taux de croissance est mesuré après exposition afin d'évaluer la toxicité du contaminant.
+
+---
+
+## Question 1 Mise en place
+
+Installer puis charger le package `drc`.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+# install.packages("drc")
+
+library(drc)
+```
+
+</details>
+
+---
+
+## Question 2
+
+Importer le fichier `data_croissance.txt`, correspondant aux résultats de cette expérience.
+
+Observer les données, quels sont les concentrations, les effets, les effectifs...
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+data_croissance <- read.table(
+  "data_croissance.txt",
+  header = TRUE,
+  sep = "\t"
+)
+
+data_croissance
+```
+
+</details>
+
+---
+
+## Question 3
+
+Réaliser un graphique représentant le taux de croissance en fonction de la concentration.
+
+Décrire la forme de la relation observée.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+plot(
+  Taux_Croissance ~ Concentration,
+  data = data_croissance,
+  pch = 16,
+  xlab = "Concentration (mg/L)",
+  ylab = "Taux de croissance"
+)
+```
+
+La relation n'est pas linéaire.
+
+On observe une diminution du taux de croissance lorsque la concentration augmente.
+
+</details>
+
+---
+
+## Question 4
+
+Explorer les modèles disponibles dans le package `drc`.
+
+<details>
+<summary><strong>Indice</strong></summary>
+
+```r
+?drm
+```
+
+</details>
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+getMeanFunctions()
+```
+
+</details>
+
+---
+
+## Question 5
+
+Ajuster un modèle log-logistique à 3 paramètres (modèle de Hill).
+Que représentent ces paramètres ?
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+res_LL3 <- drm(
+  Taux_Croissance ~ Concentration,
+  fct = LL.3(),
+  data = data_croissance
+)
+
+summary(res_LL3)
+```
+
+</details>
+
+---
+
+## Question 6
+
+Visualiser l'ajustement du modèle graphiquement.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+plot(
+  res_LL3,
+  type = "all",
+  broken = TRUE
+)
+```
+
+</details>
+
+---
+
+## Question 7
+
+Trouver la fonction qui permet d'évaluer la qualité d'ajustement.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+?modelFit
+
+```
+
+</details>
+
+Évaluer la qualité d'ajustement du modèle. Que pouvez-vous conclure ?
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+#H0 on ne regète pas l'hypothèse d'un ajustement correcte avec alpha = 0.05
+#RSS : somme des carrés des résidus
+```
+
+</details>
+
+---
+
+## Question 8
+
+Ajuster un modèle log-logistique à 4 paramètres.
+
+Comparer son ajustement au modèle précédent. Intérprétez, que remarquez-vous ? 
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+res_LL4 <- drm(
+  Taux_Croissance ~ Concentration,
+  fct = LL.4(),
+  data = data_croissance
+)
+
+summary(res_LL4)
+
+plot(
+  res_LL4,
+  type = "all",
+  broken = TRUE
+)
+
+modelFit(res_LL4)
+```
+
+</details>
+
+---
+
+## Question 9
+
+Tester si l'ajout d'un quatrième ou d'un cinquième paramètre améliore significativement l'ajustement.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+mselect(
+  res_LL3,
+  fctList = list(
+    LL.4(),
+    LL.5()
+  ),
+  nested = TRUE
+)
+
+#AIC : compomis entre qualité d'ajustement et nombres de paramètres
+# p-value d'un test de rapport de vraissemblance, le modèle plus complexe #améliore t-il la qualité de l'ajustement ?
+```
+
+</details>
+
+---
+
+## Question 10
+
+Quel modèle semble le plus adapté aux données ?
+
+Justifier votre réponse à partir des critères fournis par `mselect()`.
+
+---
+
+## Question 11
+
+Calculer l'EC10 et son intervalle de confiance.
+*Nota bene* : regarder en détail le package `drc`
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+ED(
+  res_LL3,
+  respLev = 10,
+  interval = "delta"
+)
+```
+
+</details>
+
+---
+
+## Question 12
+
+Calculer l'EC20 puis l'EC50.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+ED(
+  res_LL3,
+  respLev = 20,
+  interval = "delta"
+)
+
+ED(
+  res_LL3,
+  respLev = 50,
+  interval = "delta"
+)
+```
+
+</details>
+
+---
+
+## Question 13
+
+Pourquoi l'EC10 est-elle souvent utilisée en écotoxicologie réglementaire plutôt que l'EC50 ?
+
+<details>
+<summary><strong>Éléments de réponse</strong></summary>
+
+L'EC10 correspond à l'apparition des premiers effets biologiquement significatifs.
+
+Elle est généralement considérée comme plus protectrice pour les écosystèmes.
+
+</details>
+
+---
+
+## Question 14
+
+Ajuster un modèle LL2.3 utilisant une échelle logarithmique.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+res_LL23 <- drm(
+  Taux_Croissance ~ Concentration,
+  fct = LL2.3(),
+  data = data_croissance
+)
+
+summary(res_LL23)
+```
+
+</details>
+
+---
+
+## Question 15
+
+Calculer l'EC10 associée à ce modèle.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+ED_res <- ED(
+  res_LL23,
+  respLev = 10,
+  interval = "delta"
+)
+
+ED_res
+```
+
+</details>
+
+---
+
+## Question 16
+
+Les résultats étant exprimés sur l'échelle logarithmique, revenir à l'échelle réelle des concentrations.
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+```r
+exp(ED_res[1])
+
+exp(ED_res[3])
+
+exp(ED_res[4])
+```
+
+</details>
+
+---
+
+Question finale : Selon vous, quel modèle explique le mieux cette relation croissance-concentration ?
+
+<details>
+<summary><strong>Correction</strong></summary>
+
+Le modèle qui semble le plus adapté est le modèle logistique à 3 paramètres
+car pas d'améliorations marquées mais principe de parcimonie.
+On garde donc le modèle LL3
+
+</details>
+
+
+# Conclusion générale du TD
+
+Dans ce TD, nous avons réalisé l'ensemble de la chaîne de modélisation des effets individuels aux effets populationelles :
+
+1. Mesure d'un effet biologique individuel ;
+2. Ajustement d'une relation dose-réponse ;
+3. Estimation d'indicateurs de toxicité (EC10, EC20, EC50) ;
+4. Construction d'un facteur de stress ;
+5. Intégration de ce facteur dans un modèle de dynamique des populations ;
+6. Validation des prédictions à partir de données expérimentales indépendantes.
+
